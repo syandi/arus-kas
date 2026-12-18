@@ -13,10 +13,21 @@
   let dialogOpen = $state(false);
   let loading = $state(false);
 
+  let branches = $derived(Array.isArray(data.branches) ? (data.branches as any[]) : []);
+  let usersList = $derived(Array.isArray(data.usersList) ? (data.usersList as any[]) : []);
+
   let formData = $state({
     username: '',
     password: '',
     branchId: ''
+  });
+
+  let passwordDialogOpen = $state(false);
+  let passwordLoading = $state(false);
+  let passwordTarget = $state<{ id: number; username: string } | null>(null);
+  let passwordForm = $state({
+    password: '',
+    confirmPassword: ''
   });
 
   async function submitUser(e: Event) {
@@ -53,6 +64,41 @@
       alert(error.value || 'Gagal menghapus pengguna');
     }
   }
+
+  function openPasswordDialog(u: { id: number; username: string }) {
+    passwordTarget = { id: u.id, username: u.username };
+    passwordForm = { password: '', confirmPassword: '' };
+    passwordDialogOpen = true;
+  }
+
+  async function submitPassword(e: Event) {
+    e.preventDefault();
+    if (!passwordTarget) return;
+    if (passwordForm.password.length < 6) {
+      alert('Password minimal 6 karakter');
+      return;
+    }
+    if (passwordForm.password !== passwordForm.confirmPassword) {
+      alert('Konfirmasi password tidak cocok');
+      return;
+    }
+
+    passwordLoading = true;
+    const api = getApi(window.location.origin, data.csrfToken);
+    const { error } = await api.api.users({ id: passwordTarget.id }).password.put({
+      password: passwordForm.password
+    });
+    passwordLoading = false;
+
+    if (!error) {
+      passwordDialogOpen = false;
+      passwordTarget = null;
+      passwordForm = { password: '', confirmPassword: '' };
+      alert('Password berhasil diubah.');
+    } else {
+      alert((error as any).value || 'Gagal mengubah password pengguna');
+    }
+  }
 </script>
 
 <div class="max-w-5xl mx-auto space-y-8 p-6 pt-10">
@@ -80,7 +126,7 @@
             <Label for="branch">Akses Cabang</Label>
             <select id="branch" bind:value={formData.branchId} class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
               <option value="">-- Semua Cabang (Superadmin) --</option>
-              {#each data.branches as branch}
+              {#each branches as branch}
                 <option value={(branch as { id: number }).id.toString()}>
                   {(branch as { name: string }).name}
                   {#if (branch as { location: string | null }).location}
@@ -109,11 +155,11 @@
             <Table.Head>ID</Table.Head>
             <Table.Head>Username</Table.Head>
             <Table.Head>Peran / Cabang</Table.Head>
-            <Table.Head class="w-[80px]"></Table.Head>
+            <Table.Head class="w-[160px]"></Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {#each data.usersList as u}
+          {#each usersList as u}
             <Table.Row>
               <Table.Cell>{(u as { id: number }).id}</Table.Cell>
               <Table.Cell class="font-medium">{(u as { username: string }).username}</Table.Cell>
@@ -132,9 +178,12 @@
                 {/if}
               </Table.Cell>
               <Table.Cell>
-                {#if data.user?.id !== (u as { id: number }).id}
-                  <Button variant="ghost" size="sm" class="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950" onclick={() => deleteUser((u as { id: number }).id)}>Hapus</Button>
-                {/if}
+                <div class="flex items-center justify-end gap-1">
+                  <Button variant="ghost" size="sm" onclick={() => openPasswordDialog(u as { id: number; username: string })}>Ubah Password</Button>
+                  {#if data.user?.id !== (u as { id: number }).id}
+                    <Button variant="ghost" size="sm" class="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950" onclick={() => deleteUser((u as { id: number }).id)}>Hapus</Button>
+                  {/if}
+                </div>
               </Table.Cell>
             </Table.Row>
           {/each}
@@ -142,4 +191,31 @@
       </Table.Root>
     </Card.Content>
   </Card.Root>
+
+  <Dialog.Root bind:open={passwordDialogOpen}>
+    <Dialog.Content class="sm:max-w-[425px]">
+      <Dialog.Header>
+        <Dialog.Title>Ubah Password Pengguna</Dialog.Title>
+        <Dialog.Description>
+          {#if passwordTarget}
+            Set password baru untuk <span class="font-medium text-foreground">{passwordTarget.username}</span>.
+          {/if}
+        </Dialog.Description>
+      </Dialog.Header>
+      <form onsubmit={submitPassword} class="space-y-4 py-4">
+        <div class="space-y-2">
+          <Label for="newPassword">Password Baru</Label>
+          <Input id="newPassword" type="password" bind:value={passwordForm.password} required placeholder="minimal 6 karakter" minlength={6} />
+        </div>
+        <div class="space-y-2">
+          <Label for="confirmNewPassword">Konfirmasi Password</Label>
+          <Input id="confirmNewPassword" type="password" bind:value={passwordForm.confirmPassword} required placeholder="ulangi password baru" minlength={6} />
+        </div>
+        <div class="flex justify-end gap-2 pt-4">
+          <Button type="button" variant="outline" onclick={() => (passwordDialogOpen = false)}>Batal</Button>
+          <Button type="submit" disabled={passwordLoading}>{passwordLoading ? 'Menyimpan...' : 'Simpan Password'}</Button>
+        </div>
+      </form>
+    </Dialog.Content>
+  </Dialog.Root>
 </div>

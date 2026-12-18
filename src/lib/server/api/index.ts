@@ -313,6 +313,33 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
       return new Response("Gagal menghapus pengguna.", { status: 500 });
     }
   })
+  .put('/users/:id/password', async ({ db, params, body, user, set }) => {
+    if (!user || user.branchId !== null) { set.status = 403; return 'Forbidden'; }
+    try {
+      const targetId = Number(params.id);
+      const encoder = new TextEncoder();
+      const data = encoder.encode(body.password);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashHex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+      const existing = await db.select({ id: users.id }).from(users).where(eq(users.id, targetId)).get();
+      if (!existing) {
+        set.status = 404;
+        return { success: false, error: 'Pengguna tidak ditemukan' };
+      }
+
+      await db.update(users).set({ passwordHash: hashHex }).where(eq(users.id, targetId));
+      await db.delete(sessions).where(eq(sessions.userId, targetId));
+      return { success: true };
+    } catch (e: any) {
+      console.error("DB UPDATE USER PASSWORD ERROR:", e);
+      return new Response("Gagal mengubah password pengguna.", { status: 500 });
+    }
+  }, {
+    body: t.Object({
+      password: t.String({ minLength: 6 })
+    })
+  })
   .post('/ai/chat', async ({ db, body, user, set, store }) => {
     if (!user) { set.status = 401; return 'Unauthorized'; }
     const env = (store as any).env;

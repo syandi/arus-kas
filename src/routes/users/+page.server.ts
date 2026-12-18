@@ -13,8 +13,8 @@ export const load: PageServerLoad = async ({ fetch, url, locals }) => {
 	const usersResponse = await api.api.users.get();
 	const branchesResponse = await api.api.branches.get();
 	
-	const usersList = usersResponse.data || [];
-	const branches = branchesResponse.data || [];
+	const usersList = Array.isArray(usersResponse.data) ? usersResponse.data : [];
+	const branches = Array.isArray(branchesResponse.data) ? branchesResponse.data : [];
 
 	return {
 		usersList,

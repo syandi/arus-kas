@@ -154,6 +154,9 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
       author: users.username
     }).from(transactions).leftJoin(users, eq(transactions.userId, users.id)).orderBy(desc(transactions.date));
 
+    if ((user as any).role === 'user') {
+      return await query.where(eq(transactions.userId, user.id));
+    }
     if (user.branchId !== null) {
       return await query.where(eq(transactions.branchId, user.branchId));
     }
@@ -182,7 +185,7 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
   })
   .put('/transactions/:id', async ({ db, params, body, user, set }) => {
     if (!user) { set.status = 401; return 'Unauthorized'; }
-    if ((user as any).role === 'staff') { set.status = 403; return 'Forbidden'; }
+    if ((user as any).role === 'user') { set.status = 403; return 'Forbidden'; }
     if (user.branchId !== null) {
       const tx = await db.select().from(transactions).where(eq(transactions.id, Number(params.id))).get();
       if (!tx || tx.branchId !== user.branchId) {
@@ -209,6 +212,10 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
   })
   .delete('/transactions/:id', async ({ db, params, user, set }) => {
     if (!user) { set.status = 401; return 'Unauthorized'; }
+    if ((user as any).role === 'user') {
+      const tx = await db.select().from(transactions).where(eq(transactions.id, Number(params.id))).get();
+      if (!tx || tx.userId !== user.id) { set.status = 403; return 'Forbidden'; }
+    }
     if (user.branchId !== null) {
       const tx = await db.select().from(transactions).where(eq(transactions.id, Number(params.id))).get();
       if (!tx || tx.branchId !== user.branchId) {
@@ -282,7 +289,7 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
       const hashBuffer = await crypto.subtle.digest('SHA-256', data);
       const hashHex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
 
-      const resolvedRole = role ?? ((branchId === null || branchId === undefined) ? 'superadmin' : 'user');
+      const resolvedRole = role ?? ((branchId === null || branchId === undefined) ? 'superadmin' : 'staff');
       await db.insert(users).values({
         username,
         passwordHash: hashHex,
@@ -347,7 +354,7 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
   })
   .post('/ai/chat', async ({ db, body, user, set, store }) => {
     if (!user) { set.status = 401; return 'Unauthorized'; }
-    if ((user as any).role === 'staff') { set.status = 403; return 'Forbidden'; }
+    if ((user as any).role === 'user') { set.status = 403; return 'Forbidden'; }
     const env = (store as any).env;
     if (!env || !env.AI) {
       set.status = 500;

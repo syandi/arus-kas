@@ -31,7 +31,7 @@ export const handle: Handle = async ({ event, resolve }) => {
       .get();
     
     if (result && new Date(result.session.expiresAt) > new Date()) {
-      const role = (result.user.role ?? (result.user.branchId === null ? 'superadmin' : 'user')) as 'superadmin' | 'user' | 'staff';
+      const role = (result.user.role ?? (result.user.branchId === null ? 'superadmin' : 'staff')) as 'superadmin' | 'user' | 'staff';
       event.locals.user = { id: result.user.id, branchId: result.user.branchId, username: result.user.username, role };
     } else if (result) {
       // Expired

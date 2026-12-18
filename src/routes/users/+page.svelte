@@ -20,7 +20,7 @@
     username: '',
     password: '',
     branchId: '',
-    role: 'user' as 'superadmin' | 'user' | 'staff'
+    role: 'staff' as 'superadmin' | 'user' | 'staff'
   });
 
   let passwordDialogOpen = $state(false);
@@ -51,7 +51,7 @@
     if (!error) {
       dialogOpen = false;
       invalidateAll();
-      formData = { username: '', password: '', branchId: '', role: 'user' };
+      formData = { username: '', password: '', branchId: '', role: 'staff' };
     } else {
       alert(error.value || 'Gagal menambah pengguna');
     }
@@ -143,8 +143,8 @@
             <div class="space-y-2">
               <Label for="role">Peran</Label>
               <select id="role" bind:value={formData.role} class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                <option value="user">User (lihat dashboard &amp; statistik)</option>
-                <option value="staff">Staff (hanya input &amp; hapus transaksi)</option>
+                <option value="user">User (hanya input &amp; hapus transaksi sendiri, tanpa statistik)</option>
+                <option value="staff">Staff (akses penuh dashboard, statistik &amp; edit/hapus)</option>
               </select>
             </div>
           {/if}
@@ -182,8 +182,8 @@
                   </span>
                 {:else}
                   <div class="flex flex-col gap-1">
-                    <span class="inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-semibold {(u as { role?: string }).role === 'staff' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'}">
-                      {(u as { role?: string }).role === 'staff' ? 'Staff' : 'User'} · {(u as { branchName: string }).branchName || `Cabang ${(u as { branchId: number }).branchId}`}
+                    <span class="inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-semibold {(u as { role?: string }).role === 'user' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'}">
+                      {(u as { role?: string }).role === 'user' ? 'User (terbatas)' : 'Staff'} · {(u as { branchName: string }).branchName || `Cabang ${(u as { branchId: number }).branchId}`}
                     </span>
                     {#if (u as { branchLocation: string }).branchLocation}
                       <span class="text-xs text-zinc-500">{(u as { branchLocation: string }).branchLocation}</span>

@@ -36,7 +36,7 @@
   );
 
   let { data }: { data: PageData } = $props();
-  let isStaff = $derived(data.user?.role === 'staff');
+  let isRestricted = $derived(data.user?.role === 'user');
   let dialogOpen = $state(false);
   let loading = $state(false);
 
@@ -102,6 +102,8 @@
 
   let filteredTransactions = $derived(
     transactions.filter(t => {
+      // Role user hanya boleh melihat transaksi yang ia input sendiri (tanpa filter tanggal/cabang)
+      if (isRestricted) return t.userId === data.user?.id;
       const matchBranch = filterBranchId === '' || t.branchId.toString() === filterBranchId;
       const tDate = toLocalISODate(new Date(t.date));
       const matchStart = filterStartDate === '' || tDate >= filterStartDate;
@@ -330,7 +332,7 @@
       </Dialog.Root>
     </div>
 
-    {#if !isStaff}
+    {#if !isRestricted}
       <!-- Filter Control Panel -->
       <Card.Root class="bg-white/50 dark:bg-zinc-900/50 backdrop-blur-sm border-dashed">
         <Card.Content class="p-4">
@@ -429,15 +431,15 @@
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
             <Card.Title>Riwayat Transaksi</Card.Title>
-            <Card.Description>{isStaff ? 'Daftar transaksi terbaru.' : 'Daftar transaksi berdasarkan filter.'}</Card.Description>
+            <Card.Description>{isRestricted ? 'Hanya transaksi yang Anda input.' : 'Daftar transaksi berdasarkan filter.'}</Card.Description>
           </div>
-          {#if !isStaff}
+          {#if !isRestricted}
             <Button class="gap-2 bg-linear-to-r from-indigo-500 to-purple-600 text-white border-0 hover:from-indigo-600 hover:to-purple-700 shadow-md transition-all hover:scale-105" onclick={openAIChat}>
               ✨ Asisten AI
             </Button>
           {/if}
         </div>
-        {#if !isStaff}
+        {#if !isRestricted}
           <div class="flex flex-col sm:flex-row gap-4 mt-2">
             <div class="flex-1">
               <Input type="text" placeholder="Cari deskripsi transaksi..." bind:value={searchQuery} class="h-9 w-full" />
@@ -461,7 +463,7 @@
               <Table.Head>Deskripsi</Table.Head>
               <Table.Head>Tipe</Table.Head>
               <Table.Head>Dibuat Oleh</Table.Head>
-              {#if !isStaff}
+              {#if !isRestricted}
                 <Table.Head class="text-right">Jumlah</Table.Head>
               {/if}
               <Table.Head class="w-[80px] text-right">#</Table.Head>
@@ -481,14 +483,14 @@
                 <Table.Cell class="text-xs text-zinc-500">
                   @{(tx as { author: string }).author || 'Sistem'}
                 </Table.Cell>
-                {#if !isStaff}
+                {#if !isRestricted}
                   <Table.Cell class="text-right {((tx as { type: 'income' | 'expense' }).type === 'income' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400')}">
                     {((tx as { type: 'income' | 'expense' }).type === 'income' ? '+' : '-')} Rp {((tx as { amount: number }).amount).toLocaleString('id-ID')}
                   </Table.Cell>
                 {/if}
                 <Table.Cell>
                   <div class="flex items-center justify-end gap-0">
-                    {#if !isStaff}
+                    {#if !isRestricted}
                       <Button variant="ghost" size="icon" class="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950" onclick={() => editTransaction(tx)}>
                         <PencilIcon />
                         <span class="sr-only">Edit</span>
@@ -504,7 +506,7 @@
             {/each}
             {#if filteredTransactions.length === 0}
               <Table.Row>
-                <Table.Cell colspan={isStaff ? 5 : 6} class="h-24 text-center">Belum ada transaksi.</Table.Cell>
+                <Table.Cell colspan={isRestricted ? 5 : 6} class="h-24 text-center">Belum ada transaksi.</Table.Cell>
               </Table.Row>
             {/if}
           </Table.Body>

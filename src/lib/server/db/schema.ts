@@ -29,6 +29,7 @@ export const users = sqliteTable('users', {
   username: text('username').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   branchId: integer('branch_id').references(() => branches.id),
+  role: text('role', { enum: ['superadmin', 'user', 'staff'] }).notNull().default('user'),
 });
 
 export const sessions = sqliteTable('sessions', {

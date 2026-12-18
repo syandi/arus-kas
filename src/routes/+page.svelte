@@ -36,6 +36,7 @@
   );
 
   let { data }: { data: PageData } = $props();
+  let isStaff = $derived(data.user?.role === 'staff');
   let dialogOpen = $state(false);
   let loading = $state(false);
 
@@ -329,121 +330,127 @@
       </Dialog.Root>
     </div>
 
-    <!-- Filter Control Panel -->
-    <Card.Root class="bg-white/50 dark:bg-zinc-900/50 backdrop-blur-sm border-dashed">
-      <Card.Content class="p-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="flex items-center gap-2">
-            {#if data.user?.branchId === null}
-              <Label for="filterBranch" class="text-sm font-medium">Cabang:</Label>
-              <select id="filterBranch" bind:value={filterBranchId} class="flex h-9 w-40 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
-                <option value="">Semua Cabang</option>
-                {#each branches as branch}
-                  <option value={branch.id.toString()}>{branch.name}</option>
-                {/each}
-              </select>
-            {/if}
-          </div>
-          <div class="flex flex-wrap items-center gap-4">
+    {#if !isStaff}
+      <!-- Filter Control Panel -->
+      <Card.Root class="bg-white/50 dark:bg-zinc-900/50 backdrop-blur-sm border-dashed">
+        <Card.Content class="p-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex items-center gap-2">
-              <Label for="startDate" class="text-sm font-medium">Dari:</Label>
-              <Input id="startDate" type="date" bind:value={filterStartDate} class="h-9 w-36" />
+              {#if data.user?.branchId === null}
+                <Label for="filterBranch" class="text-sm font-medium">Cabang:</Label>
+                <select id="filterBranch" bind:value={filterBranchId} class="flex h-9 w-40 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                  <option value="">Semua Cabang</option>
+                  {#each branches as branch}
+                    <option value={branch.id.toString()}>{branch.name}</option>
+                  {/each}
+                </select>
+              {/if}
             </div>
-            <div class="flex items-center gap-2">
-              <Label for="endDate" class="text-sm font-medium">Sampai:</Label>
-              <Input id="endDate" type="date" bind:value={filterEndDate} class="h-9 w-36" />
+            <div class="flex flex-wrap items-center gap-4">
+              <div class="flex items-center gap-2">
+                <Label for="startDate" class="text-sm font-medium">Dari:</Label>
+                <Input id="startDate" type="date" bind:value={filterStartDate} class="h-9 w-36" />
+              </div>
+              <div class="flex items-center gap-2">
+                <Label for="endDate" class="text-sm font-medium">Sampai:</Label>
+                <Input id="endDate" type="date" bind:value={filterEndDate} class="h-9 w-36" />
+              </div>
             </div>
           </div>
-        </div>
-      </Card.Content>
-    </Card.Root>
+        </Card.Content>
+      </Card.Root>
 
-    <div class="grid gap-4 md:grid-cols-3">
-      <Card.Root>
-        <Card.Header class="flex flex-row items-center justify-between space-y-0 pb-2">
-          <Card.Title class="text-sm font-medium">Total Pemasukan</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <div class="text-2xl font-bold text-green-600 dark:text-green-400">Rp {totalIncome.toLocaleString('id-ID')}</div>
-        </Card.Content>
-      </Card.Root>
-      <Card.Root>
-        <Card.Header class="flex flex-row items-center justify-between space-y-0 pb-2">
-          <Card.Title class="text-sm font-medium">Total Pengeluaran</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <div class="text-2xl font-bold text-red-600 dark:text-red-400">Rp {totalExpense.toLocaleString('id-ID')}</div>
-        </Card.Content>
-      </Card.Root>
-      <Card.Root>
-        <Card.Header class="flex flex-row items-center justify-between space-y-0 pb-2">
-          <Card.Title class="text-sm font-medium">Saldo Saat Ini</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <div class="text-2xl font-bold">Rp {balance.toLocaleString('id-ID')}</div>
-        </Card.Content>
-      </Card.Root>
-    </div>
+      <div class="grid gap-4 md:grid-cols-3">
+        <Card.Root>
+          <Card.Header class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <Card.Title class="text-sm font-medium">Total Pemasukan</Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <div class="text-2xl font-bold text-green-600 dark:text-green-400">Rp {totalIncome.toLocaleString('id-ID')}</div>
+          </Card.Content>
+        </Card.Root>
+        <Card.Root>
+          <Card.Header class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <Card.Title class="text-sm font-medium">Total Pengeluaran</Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <div class="text-2xl font-bold text-red-600 dark:text-red-400">Rp {totalExpense.toLocaleString('id-ID')}</div>
+          </Card.Content>
+        </Card.Root>
+        <Card.Root>
+          <Card.Header class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <Card.Title class="text-sm font-medium">Saldo Saat Ini</Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <div class="text-2xl font-bold">Rp {balance.toLocaleString('id-ID')}</div>
+          </Card.Content>
+        </Card.Root>
+      </div>
 
-    <!-- Analytics: Average per Day -->
-    <div class="grid gap-4 md:grid-cols-2">
-      <Card.Root>
-        <Card.Header class="flex flex-row items-center justify-between space-y-0 pb-2">
-          <Card.Title class="text-sm font-medium">Rata-rata Pemasukan per Hari</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <div class="text-2xl font-bold text-green-600 dark:text-green-400">Rp {avgIncomePerDay.toLocaleString('id-ID')}</div>
-          <p class="text-xs text-zinc-500 mt-1">Selama {daysInRange} hari pada rentang tanggal ini.</p>
-        </Card.Content>
-      </Card.Root>
-      <Card.Root>
-        <Card.Header class="flex flex-row items-center justify-between space-y-0 pb-2">
-          <Card.Title class="text-sm font-medium">Rata-rata Pengeluaran per Hari</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <div class="text-2xl font-bold text-red-600 dark:text-red-400">Rp {avgExpensePerDay.toLocaleString('id-ID')}</div>
-          <p class="text-xs text-zinc-500 mt-1">Selama {daysInRange} hari pada rentang tanggal ini.</p>
-        </Card.Content>
-      </Card.Root>
-    </div>
+      <!-- Analytics: Average per Day -->
+      <div class="grid gap-4 md:grid-cols-2">
+        <Card.Root>
+          <Card.Header class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <Card.Title class="text-sm font-medium">Rata-rata Pemasukan per Hari</Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <div class="text-2xl font-bold text-green-600 dark:text-green-400">Rp {avgIncomePerDay.toLocaleString('id-ID')}</div>
+            <p class="text-xs text-zinc-500 mt-1">Selama {daysInRange} hari pada rentang tanggal ini.</p>
+          </Card.Content>
+        </Card.Root>
+        <Card.Root>
+          <Card.Header class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <Card.Title class="text-sm font-medium">Rata-rata Pengeluaran per Hari</Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <div class="text-2xl font-bold text-red-600 dark:text-red-400">Rp {avgExpensePerDay.toLocaleString('id-ID')}</div>
+            <p class="text-xs text-zinc-500 mt-1">Selama {daysInRange} hari pada rentang tanggal ini.</p>
+          </Card.Content>
+        </Card.Root>
+      </div>
 
-    <!-- Analytics Charts -->
-    <Card.Root>
-      <Card.Header>
-        <Card.Title class="text-sm font-medium text-zinc-500">Tren Pemasukan vs Pengeluaran</Card.Title>
-      </Card.Header>
-      <Card.Content class="h-[300px] flex items-center justify-center">
-        {#if dailyChartData.labels.length > 0}
-          <Line data={dailyChartData} options={{ responsive: true, maintainAspectRatio: false }} />
-        {:else}
-          <span class="text-sm text-zinc-400">Tidak ada data di rentang tanggal ini.</span>
-        {/if}
-      </Card.Content>
-    </Card.Root>
+      <!-- Analytics Charts -->
+      <Card.Root>
+        <Card.Header>
+          <Card.Title class="text-sm font-medium text-zinc-500">Tren Pemasukan vs Pengeluaran</Card.Title>
+        </Card.Header>
+        <Card.Content class="h-[300px] flex items-center justify-center">
+          {#if dailyChartData.labels.length > 0}
+            <Line data={dailyChartData} options={{ responsive: true, maintainAspectRatio: false }} />
+          {:else}
+            <span class="text-sm text-zinc-400">Tidak ada data di rentang tanggal ini.</span>
+          {/if}
+        </Card.Content>
+      </Card.Root>
+    {/if}
 
     <Card.Root>
       <Card.Header class="space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
             <Card.Title>Riwayat Transaksi</Card.Title>
-            <Card.Description>Daftar transaksi berdasarkan filter.</Card.Description>
+            <Card.Description>{isStaff ? 'Daftar transaksi terbaru.' : 'Daftar transaksi berdasarkan filter.'}</Card.Description>
           </div>
-          <Button class="gap-2 bg-linear-to-r from-indigo-500 to-purple-600 text-white border-0 hover:from-indigo-600 hover:to-purple-700 shadow-md transition-all hover:scale-105" onclick={openAIChat}>
-            ✨ Asisten AI
-          </Button>
+          {#if !isStaff}
+            <Button class="gap-2 bg-linear-to-r from-indigo-500 to-purple-600 text-white border-0 hover:from-indigo-600 hover:to-purple-700 shadow-md transition-all hover:scale-105" onclick={openAIChat}>
+              ✨ Asisten AI
+            </Button>
+          {/if}
         </div>
-        <div class="flex flex-col sm:flex-row gap-4 mt-2">
-          <div class="flex-1">
-            <Input type="text" placeholder="Cari deskripsi transaksi..." bind:value={searchQuery} class="h-9 w-full" />
+        {#if !isStaff}
+          <div class="flex flex-col sm:flex-row gap-4 mt-2">
+            <div class="flex-1">
+              <Input type="text" placeholder="Cari deskripsi transaksi..." bind:value={searchQuery} class="h-9 w-full" />
+            </div>
+            <div class="shrink-0">
+              <select bind:value={filterType} class="flex h-9 w-full sm:w-40 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                <option value="all">Semua Tipe</option>
+                <option value="income">Pemasukan</option>
+                <option value="expense">Pengeluaran</option>
+              </select>
+            </div>
           </div>
-          <div class="shrink-0">
-            <select bind:value={filterType} class="flex h-9 w-full sm:w-40 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
-              <option value="all">Semua Tipe</option>
-              <option value="income">Pemasukan</option>
-              <option value="expense">Pengeluaran</option>
-            </select>
-          </div>
-        </div>
+        {/if}
       </Card.Header>
       <Card.Content>
         <Table.Root>
@@ -454,7 +461,9 @@
               <Table.Head>Deskripsi</Table.Head>
               <Table.Head>Tipe</Table.Head>
               <Table.Head>Dibuat Oleh</Table.Head>
-              <Table.Head class="text-right">Jumlah</Table.Head>
+              {#if !isStaff}
+                <Table.Head class="text-right">Jumlah</Table.Head>
+              {/if}
               <Table.Head class="w-[80px] text-right">#</Table.Head>
             </Table.Row>
           </Table.Header>
@@ -472,15 +481,19 @@
                 <Table.Cell class="text-xs text-zinc-500">
                   @{(tx as { author: string }).author || 'Sistem'}
                 </Table.Cell>
-                <Table.Cell class="text-right {((tx as { type: 'income' | 'expense' }).type === 'income' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400')}">
-                  {((tx as { type: 'income' | 'expense' }).type === 'income' ? '+' : '-')} Rp {((tx as { amount: number }).amount).toLocaleString('id-ID')}
-                </Table.Cell>
+                {#if !isStaff}
+                  <Table.Cell class="text-right {((tx as { type: 'income' | 'expense' }).type === 'income' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400')}">
+                    {((tx as { type: 'income' | 'expense' }).type === 'income' ? '+' : '-')} Rp {((tx as { amount: number }).amount).toLocaleString('id-ID')}
+                  </Table.Cell>
+                {/if}
                 <Table.Cell>
                   <div class="flex items-center justify-end gap-0">
-                    <Button variant="ghost" size="icon" class="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950" onclick={() => editTransaction(tx)}>
-                      <PencilIcon />
-                      <span class="sr-only">Edit</span>
-                    </Button>
+                    {#if !isStaff}
+                      <Button variant="ghost" size="icon" class="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950" onclick={() => editTransaction(tx)}>
+                        <PencilIcon />
+                        <span class="sr-only">Edit</span>
+                      </Button>
+                    {/if}
                     <Button variant="ghost" size="icon" class="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950" onclick={() => deleteTransaction((tx as { id: number }).id)}>
                       <TrashIcon />
                       <span class="sr-only">Hapus</span>
@@ -491,7 +504,7 @@
             {/each}
             {#if filteredTransactions.length === 0}
               <Table.Row>
-                <Table.Cell colspan={6} class="h-24 text-center">Belum ada transaksi.</Table.Cell>
+                <Table.Cell colspan={isStaff ? 5 : 6} class="h-24 text-center">Belum ada transaksi.</Table.Cell>
               </Table.Row>
             {/if}
           </Table.Body>

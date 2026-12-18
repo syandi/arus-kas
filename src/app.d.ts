@@ -8,7 +8,7 @@ declare global {
 	namespace App {
 		interface Locals {
 			csrfToken: string;
-			user?: { id: number; branchId: number | null; username: string };
+			user?: { id: number; branchId: number | null; username: string; role: 'superadmin' | 'user' | 'staff' };
 		}
 		interface Platform {
 			env: Env;

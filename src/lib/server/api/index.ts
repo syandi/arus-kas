@@ -182,6 +182,7 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
   })
   .put('/transactions/:id', async ({ db, params, body, user, set }) => {
     if (!user) { set.status = 401; return 'Unauthorized'; }
+    if ((user as any).role === 'staff') { set.status = 403; return 'Forbidden'; }
     if (user.branchId !== null) {
       const tx = await db.select().from(transactions).where(eq(transactions.id, Number(params.id))).get();
       if (!tx || tx.branchId !== user.branchId) {
@@ -257,12 +258,13 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
     return await db.select().from(categories);
   })
   .get('/users', async ({ db, user, set }) => {
-    if (!user || user.branchId !== null) { set.status = 403; return 'Forbidden'; }
+    if (!user || (user as any).role !== 'superadmin') { set.status = 403; return 'Forbidden'; }
     // Join users with branches to get branch name
     const result = await db.select({
       id: users.id,
       username: users.username,
       branchId: users.branchId,
+      role: users.role,
       branchName: branches.name,
       branchLocation: branches.location
     })
@@ -271,19 +273,21 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
     return result;
   })
   .post('/users', async ({ db, body, user, set }) => {
-    if (!user || user.branchId !== null) { set.status = 403; return 'Forbidden'; }
+    if (!user || (user as any).role !== 'superadmin') { set.status = 403; return 'Forbidden'; }
     try {
-      const { username, password, branchId } = body;
+      const { username, password, branchId, role } = body as any;
       
       const encoder = new TextEncoder();
       const data = encoder.encode(password);
       const hashBuffer = await crypto.subtle.digest('SHA-256', data);
       const hashHex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
 
+      const resolvedRole = role ?? ((branchId === null || branchId === undefined) ? 'superadmin' : 'user');
       await db.insert(users).values({
         username,
         passwordHash: hashHex,
-        branchId: branchId || null
+        branchId: branchId || null,
+        role: resolvedRole
       });
       return { success: true };
     } catch (e: any) {
@@ -294,11 +298,12 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
     body: t.Object({
       username: t.String(),
       password: t.String(),
-      branchId: t.Optional(t.Union([t.Number(), t.Null()]))
+      branchId: t.Optional(t.Union([t.Number(), t.Null()])),
+      role: t.Optional(t.Union([t.Literal('superadmin'), t.Literal('user'), t.Literal('staff')]))
     })
   })
   .delete('/users/:id', async ({ db, params, user, set }) => {
-    if (!user || user.branchId !== null) { set.status = 403; return 'Forbidden'; }
+    if (!user || (user as any).role !== 'superadmin') { set.status = 403; return 'Forbidden'; }
     if (user.id === Number(params.id)) {
       set.status = 400;
       return new Response("Tidak dapat menghapus akun diri sendiri.", { status: 400 });
@@ -314,7 +319,7 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
     }
   })
   .put('/users/:id/password', async ({ db, params, body, user, set }) => {
-    if (!user || user.branchId !== null) { set.status = 403; return 'Forbidden'; }
+    if (!user || (user as any).role !== 'superadmin') { set.status = 403; return 'Forbidden'; }
     try {
       const targetId = Number(params.id);
       const encoder = new TextEncoder();
@@ -342,6 +347,7 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
   })
   .post('/ai/chat', async ({ db, body, user, set, store }) => {
     if (!user) { set.status = 401; return 'Unauthorized'; }
+    if ((user as any).role === 'staff') { set.status = 403; return 'Forbidden'; }
     const env = (store as any).env;
     if (!env || !env.AI) {
       set.status = 500;

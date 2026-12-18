@@ -31,7 +31,8 @@ export const handle: Handle = async ({ event, resolve }) => {
       .get();
     
     if (result && new Date(result.session.expiresAt) > new Date()) {
-      event.locals.user = { id: result.user.id, branchId: result.user.branchId, username: result.user.username };
+      const role = (result.user.role ?? (result.user.branchId === null ? 'superadmin' : 'user')) as 'superadmin' | 'user' | 'staff';
+      event.locals.user = { id: result.user.id, branchId: result.user.branchId, username: result.user.username, role };
     } else if (result) {
       // Expired
       await db.delete(sessions).where(eq(sessions.id, sessionId));
@@ -62,8 +63,8 @@ export const handle: Handle = async ({ event, resolve }) => {
     });
   }
 
-  // Restrict /branches for non-superadmin
-  if (event.locals.user && event.locals.user.branchId !== null && path.startsWith('/branches')) {
+  // Restrict /branches and /users for non-superadmin
+  if (event.locals.user && event.locals.user.role !== 'superadmin' && (path.startsWith('/branches') || path.startsWith('/users'))) {
     return new Response('Redirect', {
       status: 303,
       headers: { Location: '/' }

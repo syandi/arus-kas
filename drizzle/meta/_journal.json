@@ -43,6 +43,13 @@
       "when": 1781770238349,
       "tag": "0005_abnormal_elektra",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1787080000000,
+      "tag": "0006_add_user_role",
+      "breakpoints": true
     }
   ]
 }

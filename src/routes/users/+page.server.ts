@@ -4,7 +4,7 @@ import { treaty } from '@elysiajs/eden';
 import type { App } from '$lib/server/api';
 
 export const load: PageServerLoad = async ({ fetch, url, locals }) => {
-	if (!locals.user || locals.user.branchId !== null) {
+	if (!locals.user || locals.user.role !== 'superadmin') {
 		throw redirect(302, '/');
 	}
 

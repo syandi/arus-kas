@@ -10,9 +10,9 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 	const branchesResponse = await api.api.branches.get();
 	const categoriesResponse = await api.api.categories.get();
 	
-	const transactions = response.data || [];
-	const branches = branchesResponse.data || [];
-	const categories = categoriesResponse.data || [];
+	const transactions = Array.isArray(response.data) ? response.data : [];
+	const branches = Array.isArray(branchesResponse.data) ? branchesResponse.data : [];
+	const categories = Array.isArray(categoriesResponse.data) ? categoriesResponse.data : [];
 
 	return {
 		transactions,

@@ -68,13 +68,16 @@
     formData.amount = raw;
   }
 
+  let categories = $derived(Array.isArray(data.categories) ? (data.categories as any[]) : []);
+  let branches = $derived(Array.isArray(data.branches) ? (data.branches as any[]) : []);
+
   let filteredCategories = $derived(
-    (data.categories as any[]).filter(c => c.type === formData.type)
+    categories.filter(c => c.type === formData.type)
   );
 
   $effect(() => {
-    if (data.branches && data.branches.length > 0 && formData.branchId === '') {
-      formData.branchId = (data.branches[0] as { id: number }).id.toString();
+    if (branches.length > 0 && formData.branchId === '') {
+      formData.branchId = branches[0].id.toString();
     }
     // Auto select first category when type changes or initially
     if (filteredCategories.length > 0 && !filteredCategories.find(c => c.id.toString() === formData.categoryId)) {
@@ -94,8 +97,10 @@
   let searchQuery = $state('');
   let filterType = $state('all');
 
+  let transactions = $derived(Array.isArray(data.transactions) ? (data.transactions as any[]) : []);
+
   let filteredTransactions = $derived(
-    (data.transactions as any[]).filter(t => {
+    transactions.filter(t => {
       const matchBranch = filterBranchId === '' || t.branchId.toString() === filterBranchId;
       const tDate = toLocalISODate(new Date(t.date));
       const matchStart = filterStartDate === '' || tDate >= filterStartDate;
@@ -298,8 +303,8 @@
               <Label for="branch">Cabang</Label>
               <select id="branch" bind:value={formData.branchId} required disabled={data.user?.branchId !== null} class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                 <option value="" disabled selected>Pilih Cabang</option>
-                {#each data.branches as branch}
-                  <option value={(branch as { id: number }).id.toString()}>{(branch as { name: string }).name}</option>
+                {#each branches as branch}
+                  <option value={branch.id.toString()}>{branch.name}</option>
                 {/each}
               </select>
             </div>
@@ -333,8 +338,8 @@
               <Label for="filterBranch" class="text-sm font-medium">Cabang:</Label>
               <select id="filterBranch" bind:value={filterBranchId} class="flex h-9 w-40 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
                 <option value="">Semua Cabang</option>
-                {#each data.branches as branch}
-                  <option value={(branch as { id: number }).id.toString()}>{(branch as { name: string }).name}</option>
+                {#each branches as branch}
+                  <option value={branch.id.toString()}>{branch.name}</option>
                 {/each}
               </select>
             {/if}

@@ -57,10 +57,22 @@
     amount: '',
     type: 'expense',
     description: '',
-    categoryId: '',
-    branchId: '',
+    categoryId: '1',
+    branchId: data.user?.branchId?.toString() ?? '',
     date: toLocalISODate(new Date())
   });
+
+  function resetForm() {
+    formData = {
+      id: null,
+      amount: '',
+      type: 'expense',
+      description: '',
+      categoryId: '1',
+      branchId: data.user?.branchId?.toString() ?? '',
+      date: toLocalISODate(new Date())
+    };
+  }
 
   let amountDisplay = $derived(formData.amount ? Number(formData.amount).toLocaleString('id-ID') : '');
 
@@ -200,7 +212,7 @@
     if (!error) {
       dialogOpen = false;
       invalidateAll(); // refresh data
-      formData = { id: null, amount: '', type: 'expense', description: '', categoryId: '1', branchId: '', date: toLocalISODate(new Date()) };
+      resetForm();
     } else {
       alert(formData.id ? 'Gagal mengubah transaksi' : 'Gagal menambah transaksi');
     }
@@ -278,7 +290,7 @@
       <h2 class="text-2xl font-bold tracking-tight">Transaksi</h2>
       <Dialog.Root bind:open={dialogOpen}>
         <Dialog.Trigger>
-          <Button>+ Baru</Button>
+          <Button onclick={resetForm}>+ Baru</Button>
         </Dialog.Trigger>
         <Dialog.Content class="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
           <Dialog.Header>
@@ -484,12 +496,10 @@
                 </Table.Cell>
                 <Table.Cell>
                   <div class="flex items-center justify-end gap-0">
-                    {#if !isRestricted}
-                      <Button variant="ghost" size="icon" class="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950" onclick={() => editTransaction(tx)}>
-                        <PencilIcon />
-                        <span class="sr-only">Edit</span>
-                      </Button>
-                    {/if}
+                    <Button variant="ghost" size="icon" class="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950" onclick={() => editTransaction(tx)}>
+                      <PencilIcon />
+                      <span class="sr-only">Edit</span>
+                    </Button>
                     <Button variant="ghost" size="icon" class="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950" onclick={() => deleteTransaction((tx as { id: number }).id)}>
                       <TrashIcon />
                       <span class="sr-only">Hapus</span>

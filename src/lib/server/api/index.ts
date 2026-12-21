@@ -185,7 +185,10 @@ export const app = new Elysia({ aot: false, prefix: '/api' })
   })
   .put('/transactions/:id', async ({ db, params, body, user, set }) => {
     if (!user) { set.status = 401; return 'Unauthorized'; }
-    if ((user as any).role === 'user') { set.status = 403; return 'Forbidden'; }
+    if ((user as any).role === 'user') {
+      const tx = await db.select().from(transactions).where(eq(transactions.id, Number(params.id))).get();
+      if (!tx || tx.userId !== user.id) { set.status = 403; return 'Forbidden'; }
+    }
     if (user.branchId !== null) {
       const tx = await db.select().from(transactions).where(eq(transactions.id, Number(params.id))).get();
       if (!tx || tx.branchId !== user.branchId) {
